@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบบันทึกรายจ่ายหลายบ้าน</title>
+
+<style>
+body{
+    font-family: "Prompt", sans-serif;
+    background:#f2f4f8;
+    margin:0;
+}
+.container{
+    max-width:520px;
+    margin:auto;
+    padding:15px;
+}
+h1{text-align:center;}
+.card{
+    background:#fff;
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:12px;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+input, select, button{
+    width:100%;
+    padding:10px;
+    margin:6px 0;
+    border-radius:8px;
+    border:1px solid #ccc;
+    font-size:15px;
+}
+button{
+    background:#2e86de;
+    color:white;
+    border:none;
+}
+.delete{
+    background:red;
+}
+.item{
+    display:flex;
+    justify-content:space-between;
+    border-bottom:1px solid #eee;
+    padding:6px 0;
+}
+.total{
+    text-align:center;
+    font-size:18px;
+    font-weight:bold;
+    margin-top:10px;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+<h1>🏗 ระบบหลายบ้าน</h1>
+
+<div class="card">
+<h3>➕ เพิ่มบ้าน / โครงการ</h3>
+<input id="projectName" placeholder="เช่น บ้านโรงพยาบาล / บ้านโรงเรียน">
+<button onclick="addProject()">เพิ่มบ้าน</button>
+</div>
+
+<div class="card">
+<h3>🏠 เลือกบ้าน</h3>
+<select id="projectSelect" onchange="render()"></select>
+<button class="delete" onclick="deleteProject()">ลบบ้านนี้</button>
+</div>
+
+<div class="card">
+<h3>➕ เพิ่มค่าใช้จ่าย</h3>
+<input id="itemName" placeholder="ชื่อรายการ">
+<input id="itemPrice" type="number" placeholder="จำนวนเงิน">
+<button onclick="addItem()">เพิ่มรายการ</button>
+</div>
+
+<div class="card">
+<h3>📋 รายการค่าใช้จ่าย</h3>
+<div id="list"></div>
+<div class="total">รวม: <span id="total">0</span> บาท</div>
+</div>
+
+</div>
+
+<script>
+let projects = JSON.parse(localStorage.getItem("projects")) || {};
+
+function save(){
+    localStorage.setItem("projects", JSON.stringify(projects));
+}
+
+function addProject(){
+    let name = projectName.value.trim();
+    if(!name) return alert("ใส่ชื่อบ้าน");
+    if(projects[name]) return alert("มีชื่อนี้แล้ว");
+
+    projects[name] = [];
+    save();
+    loadProjects();
+    projectSelect.value = name;
+    render();
+}
+
+function deleteProject(){
+    let p = projectSelect.value;
+    if(!p) return;
+    if(confirm("ลบบ้านนี้ทั้งหมด?")){
+        delete projects[p];
+        save();
+        loadProjects();
+        render();
+    }
+}
+
+function loadProjects(){
+    projectSelect.innerHTML = "";
+    for(let p in projects){
+        let opt = document.createElement("option");
+        opt.value = p;
+        opt.textContent = p;
+        projectSelect.appendChild(opt);
+    }
+}
+
+function addItem(){
+    let p = projectSelect.value;
+    if(!p) return alert("เลือกบ้านก่อน");
+    let name = itemName.value;
+    let price = parseFloat(itemPrice.value);
+    if(!name || !price) return alert("กรอกข้อมูลให้ครบ");
+
+    projects[p].push({name, price});
+    save();
+    render();
+    itemName.value="";
+    itemPrice.value="";
+}
+
+function deleteItem(index){
+    let p = projectSelect.value;
+    projects[p].splice(index,1);
+    save();
+    render();
+}
+
+function render(){
+    let p = projectSelect.value;
+    let list = document.getElementById("list");
+    let total = 0;
+    list.innerHTML="";
+
+    if(!p || !projects[p]) return;
+
+    projects[p].forEach((item,i)=>{
+        total += item.price;
+        list.innerHTML += `
+        <div class="item">
+            <div>${item.name} - ${item.price.toLocaleString()} บาท</div>
+            <button class="delete" onclick="deleteItem(${i})">ลบ</button>
+        </div>
+        `;
+    });
+
+    total.innerText = total.toLocaleString();
+}
+
+loadProjects();
+render();
+</script>
+
+</body>
+</html>
